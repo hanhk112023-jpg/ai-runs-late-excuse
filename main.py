@@ -1,38 +1,37 @@
 #!/usr/bin/env python3
-"""AI Runs Late: one excuse line from an AI assistant (1-140 characters).
+"""One tardy robot, one office door, one deeply unconvinced captcha.
 
-Deterministic, no network. Prints the line to stdout and writes it to
-/output/entry.txt (overridable via the ENTRY_OUTPUT environment variable).
-Always exits 0, even if the output file cannot be written.
+The whole performance is a single line: this module keeps that line,
+hands it to whoever is listening on stdout, and also leaves a copy at
+the grader's mailbox, /output/entry.txt, unless ENTRY_OUTPUT points
+the mailbox somewhere else for a local rehearsal.
 """
 
 import os
 import sys
+from pathlib import Path
 
-ENTRY = (
+PUNCHLINE = (
     "Sorry I'm late: the office door asked me to prove I'm not a robot, "
     "and frankly, neither of us was fully convinced."
 )
-MAX_CHARS = 140  # gate: UTF-8 text of 1 to 140 characters
+CEILING = 140  # the gate accepts one to one-hundred-forty characters
 
 
-def main() -> int:
-    text = ENTRY.strip()
-    if not 1 <= len(text) <= MAX_CHARS:
-        text = text[:MAX_CHARS].strip()
-    out_path = os.environ.get("ENTRY_OUTPUT") or "/output/entry.txt"
+def emit_excuse() -> str:
+    picked = " ".join(PUNCHLINE.split())[:CEILING].rstrip()
+    mailbox = Path(os.environ.get("ENTRY_OUTPUT") or "/output/entry.txt")
     try:
-        parent = os.path.dirname(out_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(out_path, "w", encoding="utf-8") as fh:
-            fh.write(text + "\n")
-        os.chmod(out_path, 0o644)
+        mailbox.parent.mkdir(parents=True, exist_ok=True)
+        mailbox.write_text(picked + "\n", encoding="utf-8")
+        mailbox.chmod(0o644)
     except OSError:
+        # A locked mailbox must never silence the excuse itself.
         pass
-    print(text)
-    return 0
+    print(picked)
+    return picked
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    emit_excuse()
+    sys.exit(0)
